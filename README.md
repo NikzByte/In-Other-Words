@@ -1,105 +1,232 @@
 <div align="center">
-  <img src="src/assets/inOtherWordsHeader.png" 
-       alt="In Other Words Header" 
+  <img src="src/assets/inOtherWordsHeader.png"
+       alt="In Other Words"
        width="100%">
+  
+  <h1>In Other Words 💌</h1>
+  <h3>A Philippine Regional Language-Learning Visual Novel </h3>
 
-  <h1>💌 In Other Words</h1>
-  <h3>A Dialect-Learning Dating Sim</h3>
+  <p>
+    <i>"Every language has a story. Sometimes, finding the right words is where yours begins."</i> 
+  </p>
 
-  <i>Every language has a story. Sometimes, finding the right words is where yours begins.</i> 💗
 </div>
 
 ---
 
-**In Other Words** is a Java-based, story-driven game that combines romance, interactive conversations, and Philippine regional language learning. Set on a university campus, players meet three characters from different regions and learn to communicate with them through words, phrases, and full conversations.
+## 🌸 Project Overview
 
-As players progress through the story, their language skills and choices influence their relationships and determine how their story ends.
+**In Other Words** is a story-driven Java 2D visual novel dating simulator where romance meets Philippine regional language learning.
 
-The game aims to make learning Philippine regional languages more engaging while encouraging younger generations to appreciate the country's linguistic and cultural heritage.
+Arriving at a new university, you meet three classmates from different regions of the Philippines — **Jessa** (*Bisaya / Cebuano*), **Inna** (*Ilokano*), and **Nikka** (*Central Bikol*). Explore seven interconnected maps, talk to your clubmates, build your vocabulary notebook, and test your fluency through interactive dialogue choices, Study Breaks, and typed responses. Your language mastery and choices shape your affection score and determine how your story ends.
+
+### Features
+- 💬 Learn 3 Philippine regional languages: Cebuano, Ilokano, and Central Bikol
+- 💕 Build relationships with 3 language partners through a 4-chapter story
+- 🎮 Interactive dialogue choices and language challenges
+- 📖 Vocabulary dictionary with word search and language filters
+- 🤖 Gemini AI-powered answer checking with offline fallback
+- 🎨 Animated intro, custom pixel art, and themed game interface
+- 🏆 Multiple endings based on player choices and performance
+  
+---
+
+## 🧩 Problem Description
+
+The Philippines is home to a rich variety of regional languages and dialects, each representing the culture, identity, and heritage of different communities. However, many young Filipinos today are becoming less familiar with regional languages outside their own households or communities. As younger generations grow up using Filipino and English more frequently in their daily conversations, their exposure to languages such as Bisaya, Ilokano, and Bikol may become limited.
+
+This growing unfamiliarity can create a communication gap between people from different regions and may lead to a gradual loss of appreciation for the country's linguistic diversity. Traditional learning methods may also feel less engaging to younger audiences, making it difficult to encourage them to explore and learn unfamiliar regional languages.
+
+In Other Words aims to address this problem by introducing Philippine regional language learning through an interactive and entertaining experience. By combining storytelling, campus exploration, character interactions, and language challenges, the game encourages young players to discover new words, understand their meanings, and appreciate the cultural significance of regional languages.
 
 ---
 
-## 🎮 Game Overview
+## ⚙ OOP Principles Applied
 
-- **Genre:** Visual Novel Dating Simulator, Educational Game
-- **Language:** Java
-- **Course:** OOP 101 – Object-Oriented Programming
-- **Section:** CS2103
-- **Creator:** PowerpuffGirls
+**In Other Words** is architected around the four core pillars of Object-Oriented Programming:
+
+### 1. Encapsulation
+- **[`VocabularyEntry`](src/data/VocabularyEntry.java):** Stores `word`, `meaning`, `dialect`, and `difficulty` as `private` fields, validating and normalizing every update through `requireText(...)` in its setters.
+```java
+public class VocabularyEntry {
+    private String word;
+    private String meaning;
+    private String dialect;
+    private String difficulty;
+
+    public String getWord() { return word; }
+
+    public void setWord(String word) {
+        this.word = requireText(word, "Word");
+    }
+}
+```
+
+### 2. Inheritance
+- **[`Player`](src/entity/Player.java) & [`NPC_Courtyard`](src/entity/NPC_Courtyard.java) → `extends Entity`:** Both inherit shared world coordinates, speed, collision hitboxes (`solidArea`), rendering (`draw`), and image scaling (`setupImage`) from [`Entity`](src/entity/Entity.java).
+```java
+public class NPC_Courtyard extends Entity {
+    private final String spriteName;
+
+    public NPC_Courtyard(GamePanel gp, String spriteName) {
+        super(gp);
+        this.spriteName = spriteName;
+        direction = "down";
+        speed = 0;
+        getImage();
+    }
+}
+```
+
+### 3. Polymorphism
+- **Subtype Polymorphism (`Entity`):** `GamePanel` sorts and renders `Player` and `NPC_Courtyard` instances together inside `ArrayList<Entity> entityList` and `Entity[][] npc`, dispatching `update()` and `draw(Graphics2D)` dynamically at runtime.
+```java
+// src/ai/TutorService.java
+public class TutorService {
+    private final AiTutor tutor;
+
+    public static TutorService fromEnvironment() {
+        GeminiTutor gemini = GeminiTutor.fromEnvironment();
+        return new TutorService(gemini.isAvailable() ? gemini : new OfflineTutor());
+    }
+}
+```
+
+---
+
+## 📁 Project Structure
+
+```text
+In Other Words/
+├── notes/
+│   └── runProgram.txt              
+├── resources/ & saves/             
+└── src/
+    ├── ai/                         
+    │   ├── AiTutor.java            
+    │   ├── GeminiTutor.java        
+    │   ├── OfflineTutor.java       
+    │   ├── TutorService.java       
+    │   └── ...                     
+    ├── assets/                     
+    │   ├── audio/                  
+    │   ├── maps/                   
+    │   ├── npc/                    
+    │   ├── player/                 
+    │   ├── sprites/                
+    │   └── tiles/                 
+    ├── data/                       
+    │   ├── Dictionary.java
+    │   ├── FileManager.java
+    │   ├── GameProgress.java
+    │   └── VocabularyEntry.java
+    ├── entity/                     
+    │   ├── Entity.java            
+    │   ├── Player.java            
+    │   └── NPC_Courtyard.java      
+    ├── main/                       
+    │   ├── Main.java               
+    │   ├── GamePanel.java          
+    │   ├── AssetSetter.java        
+    │   ├── CollisionChecker.java   
+    │   ├── EventHandler.java       
+    │   ├── EventRect.java
+    │   ├── KeyHandler.java
+    │   └── UtilityTool.java
+    ├── mechanics/                  
+    │   ├── AffectionManager.java
+    │   ├── AnswerValidator.java
+    │   ├── DialogueManager.java
+    │   ├── EndingManager.java
+    │   ├── PartnerManager.java
+    │   └── StageManager.java
+    ├── resources/story/            
+    │   ├── story.tsv
+    │   └── sprites.tsv
+    ├── story/                      
+    │   ├── DialectHighlighter.java
+    │   ├── StoryManager.java
+    │   ├── StoryScript.java
+    │   ├── StorySprites.java
+    │   └── StoryView.java
+    └── tile/                      
+        ├── Tile.java
+        └── TileManager.java
+```
+
+<div align="center">
+  <img src="src/assets/characters.png"
+       alt="In Other Words"
+       width="100%">
+</div>
 
 
-## ✨ Key Features
+## ▶️ How to Run the Program
 
-- **Three Love Interests** — Meet characters who speak Bisaya, Ilokano, and Bicolano.
-- **Four-Stage Storyline** — Progress from learning basic words to engaging in full conversations.
-- **Interactive Dialogue System** — Make choices and respond to characters using what you have learned.
-- **Vocabulary Log** — Review the regional words and phrases introduced throughout the game.
-- **Dynamic Answer Checking** — Choose responses in the earlier stages and type your own answers in later stages.
-- **Affection Meter** — Build your relationship through choices and appropriate language usage.
-- **Multiple Endings** — Unlock a romantic ending, a classmates-only ending, or a rejection ending depending on your choices and performance.
+### Prerequisites
+- **Java Development Kit (JDK) 17 or later**
+- *(Optional)* Set `GEMINI_API_KEY` in your environment variables if you want to enable the online AI Tutor; otherwise, the game automatically uses `OfflineTutor`.
 
-## 📖 Story Progression
+### Build & Run (PowerShell / Windows)
 
-Your journey begins when you arrive at a new university and meet three classmates from different regions of the Philippines. As you get to know them, you'll learn their languages, choose a project partner, and discover how communication can bring people closer together.
+Run these commands from the project root directory (`In Other Words`):
 
-Will you find the right words?
+```powershell
+javac -encoding UTF-8 -d out (Get-ChildItem -Recurse -Filter *.java -Path src).FullName
+Copy-Item -Recurse -Force src\assets out\
+Copy-Item -Recurse -Force src\resources out\
+java -cp out main.Main
+```
 
-## 🛠️ Technologies Used
+---
 
-- **Java** — Core programming language
-- **Object-Oriented Programming** — Organizing game mechanics, characters, and dialogue
-- **ArrayList and Arrays** — Managing dialogue, vocabulary, and learned words
-- **Maps** — Associating regional words with their meanings and supporting answer checking
-- **Exception Handling** — Handling invalid inputs and unexpected errors
-- **File Handling** — Potential local storage for game data, depending on implementation
-
-## 🧩 Object-Oriented Programming Concepts
-
-The project applies fundamental OOP concepts to organize its game systems.
-
-| Concept | Application |
+| Dialogue Choices | AI Tutor Interaction |
 |---|---|
-| Classes and Objects | Representing the player, characters, dialogue, and vocabulary |
-| Encapsulation | Managing player information, affection scores, and learned words |
-| Inheritance | Creating specific love-interest classes from a shared base class |
-| Polymorphism | Allowing characters to respond according to their dialect and personality |
-| Abstraction | Defining shared behaviors for characters and story stages |
-| Methods | Handling dialogue, answer checking, affection updates, and endings |
-| Exception Handling | Managing invalid input and unexpected program errors |
+| ![Dialogue Choices](src/assets/github/choicesSample.png) | ![AI Tutor](src/assets/github/AITutorSample.png) |
 
-## 🚧 Project Limitations
+| Campus Hallway | Character Dialogue |
+|---|---|
+| ![Campus Hallway](src/assets/github/hallwaySample.png) | ![Character Dialogue](src/assets/github/dialogueSample.png) |
 
-The initial scope of the project includes the following limitations:
+---
 
-- Covers only three regional language varieties: Bisaya, Ilokano, and Bicolano.
-- Does not include voice recognition, audio pronunciation, or online multiplayer.
-- Does not include a full online database or cloud-based saving system.
-- Focuses on a single university storyline with three love interests.
+### 🎮 Controls
+| Input | Action |
+|---|---|
+| `W` `A` `S` `D` | Move your character around the map |
+| `E` | Talk to a nearby classmate / resume the current scene |
+| `Enter` / `Space` | Skip intro or advance dialogue |
+| `1` – `3` | Choose a dialogue option |
+| `Type` + `Enter` | Submit a typed language answer |
+| `Esc` | Toggle between dialogue view and campus map / go back |
+| `Ctrl + S` / `Ctrl + L` | Quick Save / Quick Load progress |
+
+---
 
 ## 👥 Team Members
 
-**Powerpuff Girls — Team 3**
+**PowerPuffGirls — Group 3 (CS2103)**
 
 | Member | Role | GitHub |
 |---|---|---|
-| Onikka Mae Buela | Project Lead, Systems, Algorithm, and Narrative Design | [@NikzByte](https://github.com/NikzByte) |
-| Aaron Dave Montealto | File Handling, Database Management, and AI Integration | [@25-05897-Aaron](https://github.com/25-05897-Aaron) |
-| Trisha Loraine Relativo | UI/UX Design and Visual Direction | [@alstroemeriart](https://github.com/alstroemeriart) |
-
-## 🚀 Project Status
-
-**In Development**
-
-This project is being developed as part of the OOP 101 – Object-Oriented Programming course at Batangas State University, Alangilan Campus, for the First Semester of Academic Year 2026–2027.
-
-Features and implementation details may change as development progresses.
-
-## 📂 Repository
-
-Explore the source code, project files, and development updates here:
-
-**[In Other Words — GitHub Repository](https://github.com/NikzByte/In-Other-Words)**
+| **Onikka Mae Buela** | Project Lead, Systems, Algorithm, and Narrative Design | [@NikzByte](https://github.com/NikzByte) |
+| **Aaron Dave Montealto** | File Handling, Database Management, and AI Integration | [@25-05897-Aaron](https://github.com/25-05897-Aaron) |
+| **Trisha Loraine Relativo** | UI/UX Design and Visual Direction | [@alstroemeriart](https://github.com/alstroemeriart) |
 
 ---
+
+## 🙏 Acknowledgment
+
+A special thank you to **Ma’am Fatima Marie Agdon** for her invaluable guidance, patience, and support throughout the development of **In Other Words**. 💗
+
+We are truly grateful for the knowledge, encouragement, and constructive feedback you shared with us throughout this project. Your guidance helped us learn, grow, and bring our ideas to life.
+
+Thank you for being part of our journey and for making this learning experience more meaningful! 
+
+---
+
+## 💌 Thank You!
+
+Thank you for checking out **In Other Words**! Whether you came for the campus story, the Java 2D architecture, or to pick up a few new words in Bisaya, Ilokano, or Bicolano — we hope you enjoy playing it as much as we enjoyed building it.
 
 *Every language has a story. Sometimes, finding the right words is where yours begins.* 💗
