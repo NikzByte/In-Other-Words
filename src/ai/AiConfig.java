@@ -38,12 +38,17 @@ public final class AiConfig {
      * Never throws: a misspelled GEMINI_MODEL falls back to the default model instead of crashing the game.
      */
     public static AiConfig fromEnvironment() {
+        return fromEnvironment(Duration.ofSeconds(8));
+    }
+
+    /** Uses the same environment settings with an operation-specific deadline. */
+    public static AiConfig fromEnvironment(Duration timeout) {
         String model = System.getenv(MODEL_VARIABLE);
         if (model != null && !model.isBlank() && !isValidModelName(model.strip())) {
             System.err.println("Ignoring invalid " + MODEL_VARIABLE + "; using " + DEFAULT_MODEL + ".");
             model = null;
         }
-        return new AiConfig(System.getenv(KEY_VARIABLE), model, Duration.ofSeconds(8));
+        return new AiConfig(System.getenv(KEY_VARIABLE), model, timeout);
     }
 
     /** Letters, digits, dots, dashes and underscores only, so the name is safe inside the URL. */

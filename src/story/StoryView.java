@@ -2,6 +2,7 @@ package story;
 
 import ai.AiVerdict;
 import ai.AnswerCheckRequest;
+import ai.HintRequest;
 import ai.OfflineTutor;
 import ai.TutorService;
 import data.GameProgress;
@@ -56,6 +57,11 @@ public final class StoryView extends JPanel {
     private boolean hintsEnabled = true;
     private TutorService tutor = new TutorService(new OfflineTutor());
     private boolean checking;
+    private static final int MAX_AI_HINTS_PER_QUESTION = 3;
+    private int aiHintsUsed;
+    private String hintText = "";
+    private SwingWorker<Optional<String>, Void> pendingHint;
+    private int presentationVersion;
     private int textSpeed = 50;
     private String locationName = "Campus";
     private int revealedChars = Integer.MAX_VALUE;
@@ -68,12 +74,24 @@ public final class StoryView extends JPanel {
     private long affPopupStartNanos;
     private javax.swing.Timer affPopupTimer;
 
-    public void setHintsEnabled(boolean enabled) { hintsEnabled = enabled; }
+    public void setHintsEnabled(boolean enabled) {
+        hintsEnabled = enabled;
+        if (!enabled) clearHint();
+    }
     public void setLocationName(String name) { this.locationName = (name == null || name.isBlank()) ? "Campus" : name; }
     public void setTextSpeed(int speed) { textSpeed = Math.max(0, Math.min(100, speed)); }
     /** The AI tutor used for typed answers; without one, only exact matches are accepted. */
     public void setTutor(TutorService tutor) { this.tutor = Objects.requireNonNull(tutor, "Tutor must not be null."); }
-    public void resetPresentation() { displayedNode = ""; page = 0; reply.setText(""); revealedChars = Integer.MAX_VALUE; }
+    public void resetPresentation() {
+        clearHint();
+        presentationVersion++;
+        checking = false;
+        reply.setEnabled(true);
+        displayedNode = "";
+        page = 0;
+        reply.setText("");
+        revealedChars = Integer.MAX_VALUE;
+    }
 
     public StoryView(StoryManager story, GameProgress progress, Consumer<String> action) {
         this.story = story; this.progress = progress; this.action = action;
@@ -130,7 +148,9 @@ public final class StoryView extends JPanel {
             return;
         }
         if (!displayedNode.equals(story.current().id)) {
-            displayedNode = story.current().id; page = 0; reply.setText("");
+            resetPresentation();
+            aiHintsUsed = 0;
+            displayedNode = story.current().id;
             startSpritePopAnimation();
             startTypewriter();
         }
@@ -290,8 +310,47 @@ public final class StoryView extends JPanel {
                 && story.value("selection." + story.current().id).equals("0"))
             action.accept("Words");
     }
+    private void clearHint() {
+        hintText = "";
+        if (pendingHint != null) {
+            pendingHint.cancel(true);
+            pendingHint = null;
+        }
+    }
+
+    private void requestHint() {
+        if (!hintsEnabled || pendingHint != null || checking) return;
+        HintRequest request = story.hintRequestFor(reply.getText());
+        if (request == null) return;
+        if (!tutor.isReady() || aiHintsUsed >= MAX_AI_HINTS_PER_QUESTION) {
+            hintText = "Hint: " + request.authoredHint();
+            repaint();
+            return;
+        }
+        aiHintsUsed++;
+        pendingHint = new SwingWorker<>() {
+            @Override protected Optional<String> doInBackground() { return tutor.tryHint(request); }
+            @Override protected void done() {
+                if (pendingHint != this) return;
+                pendingHint = null;
+                Optional<String> result;
+                try { result = get(); } catch (Exception error) { result = Optional.empty(); }
+                if (story.acceptsText() && tutor.isReady() && result.isPresent()) {
+                    hintText = "Hint: AI tutor: " + result.get();
+                } else {
+                    hintText = "Hint: " + request.authoredHint();
+                }
+                repaint();
+                if (reply.isShowing()) reply.requestFocusInWindow();
+            }
+        };
+        pendingHint.execute();
+        repaint();
+    }
+
     private void submit() {
         if (!reply.isVisible() || checking) return;
+        clearHint();
         String text = reply.getText();
         AnswerCheckRequest request = tutor.isReady() ? story.aiRequestFor(text) : null;
         if (request == null) {
@@ -307,6 +366,7 @@ public final class StoryView extends JPanel {
         // Ask the AI on a background thread so the game never freezes.
         String nodeId = story.current().id;
         checking = true;
+        int version = presentationVersion;
         reply.setEnabled(false);
         repaint();
         new SwingWorker<Optional<AiVerdict>, Void>() {
@@ -314,6 +374,7 @@ public final class StoryView extends JPanel {
                 return tutor.tryCheck(request);
             }
             @Override protected void done() {
+                if (version != presentationVersion) return;
                 Optional<AiVerdict> verdict;
                 try { verdict = get(); } catch (Exception error) { verdict = Optional.empty(); }
                 checking = false;
@@ -439,11 +500,15 @@ public final class StoryView extends JPanel {
                     : "Type your response, then press Enter or Send.", 390, 346);
             button(g, 796, 412, 124, 36, "Send", PINK, this::submit);
             if (node.kind.equals("TYPED")) {
-                if (hintsEnabled) button(g, 390, 412, 115, 36, "Hint", CREAM, () -> action.accept("Hint"));
-                button(g, 516, 412, 190, 36, "Show model answer", CREAM, () -> { story.revealAnswer(); refresh(); });
+                if (hintsEnabled) button(g, 390, 412, 115, 36, pendingHint == null ? "Hint" : "Thinking…",
+                        CREAM, this::requestHint);
+                button(g, 516, 412, 190, 36, "Show model answer", CREAM, () -> {
+                    clearHint(); story.revealAnswer(); refresh();
+                });
             }
             g.setFont(new Font("SansSerif", Font.PLAIN, 15));
-            drawLines(g, wrap(story.feedback(), g.getFontMetrics(), 530), 390, 473, 19, 2);
+            drawLines(g, wrap(hintText.isEmpty() ? story.feedback() : hintText, g.getFontMetrics(), 530),
+                    390, 473, 19, 2);
         } else {
             button(g, 738, 464, 200, 47, story.completed() ? "Return to menu" : "Continue →", PINK, this::next);
             if (story.completed()) {

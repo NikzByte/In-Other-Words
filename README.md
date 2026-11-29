@@ -178,6 +178,8 @@ Copy-Item -Recurse -Force src\resources out\
 java -cp out main.Main
 ```
 
+During a typed story question, select **Hint** for a clue under the answer box. Finish a library study break to unlock **Advanced Learning** for that lesson. Practice with the tutor, then answer three multiple-choice and two typed questions. Each answer includes an explanation. Use **Journal → Advanced Learning** to replay a lesson and use the normal game save to keep your best score. The tutor and quiz also work offline.
+
 ---
 
 | Dialogue Choices | AI Tutor Interaction |

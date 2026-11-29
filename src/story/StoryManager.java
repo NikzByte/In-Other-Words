@@ -2,6 +2,7 @@ package story;
 
 import ai.AiVerdict;
 import ai.AnswerCheckRequest;
+import ai.HintRequest;
 import data.GameProgress;
 import mechanics.AffectionManager;
 import mechanics.AnswerValidator;
@@ -20,12 +21,20 @@ public final class StoryManager {
     private final AffectionManager affection;
     private final AnswerValidator validator = new AnswerValidator();
     private boolean sceneTransitioned = false;
+    private String leftScene = "";
     private int lastAffectionDelta;
 
     public boolean consumeSceneTransition() {
         boolean transitioned = sceneTransitioned;
         sceneTransitioned = false;
         return transitioned;
+    }
+
+    /** A scene finished by advancing the story, rather than by jumping into Journal practice. */
+    public String consumeLeftScene() {
+        String previous = leftScene;
+        leftScene = "";
+        return previous;
     }
 
     /**
@@ -61,6 +70,8 @@ public final class StoryManager {
         return value.isEmpty() ? 0 : Integer.parseInt(value);
     }
     public void start() {
+        sceneTransitioned = false;
+        leftScene = "";
         progress.resetProgress();
         put("version", VERSION);
         move("M01.0");
@@ -91,6 +102,8 @@ public final class StoryManager {
         if (mainNode.scene.matches("[JIN].*") && (partner.isEmpty()
                 || mainNode.scene.charAt(0) != partner.charAt(0)))
             throw new IllegalArgumentException("The saved route does not match the chosen partner.");
+        sceneTransitioned = false;
+        leftScene = "";
         progress.copyFrom(saved);
         move(value("node"));
     }
@@ -173,6 +186,15 @@ public final class StoryManager {
         recordTypedAnswer(current(), reply, verdict.get().isCorrect(), verdict.get().feedback());
     }
 
+    /** Builds a hint without submitting the draft or writing any story state. */
+    public HintRequest hintRequestFor(String text) {
+        if (!started() || !acceptsText() || !current().kind.equals("TYPED")) return null;
+        StoryScript.Node node = current();
+        List<String> accepted = Arrays.stream(node.answers.split("\\|")).filter(a -> !a.isBlank()).toList();
+        if (accepted.isEmpty()) return null;
+        return new HintRequest(format(node.text), text, accepted, languageFor(node), hint());
+    }
+
     private boolean matchesAccepted(StoryScript.Node node, String reply) {
         List<String> accepted = Arrays.stream(node.answers.split("\\|"))
                 .map(StoryManager::normalizeTyped).toList();
@@ -248,7 +270,10 @@ public final class StoryManager {
         if (node.scene.equals("S1-04") && node.kind.equals("CHOICE") && value("pick_S1-04").equals("B")) {
             clearResponses("S1-04");
             move("S1-04.0");
-        } else move(node.next);
+        } else {
+            move(node.next);
+            if (!node.scene.equals(current().scene)) leftScene = node.scene;
+        }
     }
     public void startPractice(boolean tutor) {
         if (!started() || !value("returnNode").isEmpty())

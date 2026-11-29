@@ -32,6 +32,41 @@ public final class AiResponseParser {
     private AiResponseParser() {
     }
 
+    private static final Pattern HINT_LINE = Pattern.compile("^(?:[-*>]\\s*)?HINT\\s*:\\s*(.*)$",
+            Pattern.CASE_INSENSITIVE);
+
+    public static String parseHint(String raw, List<String> acceptedAnswers) throws AiException {
+        if (raw == null || raw.isBlank()) throw new AiException("The AI hint was empty.");
+        String[] lines = raw.replace("*", "").replace("`", "").strip().split("\\R");
+        String hint = lines.length == 1 ? lines[0] : null;
+        for (String line : lines) {
+            Matcher match = HINT_LINE.matcher(line.strip());
+            if (match.matches()) {
+                hint = match.group(1);
+                break;
+            }
+        }
+        if (hint == null) throw new AiException("The AI reply did not contain a hint.");
+        hint = cleanFeedback(hint);
+        if (hint.isEmpty()) throw new AiException("The AI hint was empty.");
+        if (revealsHintAnswer(hint, acceptedAnswers)) throw new AiException("The AI hint revealed the answer.");
+        return hint;
+    }
+
+    /** Hints must also reject answers spelled aloud one letter or syllable at a time. */
+    static boolean revealsHintAnswer(String hint, List<String> answers) {
+        if (answers == null) return false;
+        String normalized = " " + simplify(hint) + " ";
+        for (String answer : answers) {
+            String letters = simplify(answer).replace(" ", "");
+            if (letters.isEmpty()) continue;
+            String spaced = letters.codePoints().mapToObj(Character::toString)
+                    .collect(java.util.stream.Collectors.joining(" *", " ", " "));
+            if (Pattern.compile(spaced).matcher(normalized).find()) return true;
+        }
+        return false;
+    }
+
     public static AiVerdict parse(String raw, List<String> acceptedAnswers) throws AiException {
         if (raw == null || raw.isBlank()) {
             throw new AiException("The AI reply was empty.");
