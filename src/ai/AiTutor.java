@@ -13,6 +13,11 @@ public interface AiTutor {
      */
     AiVerdict check(AnswerCheckRequest request) throws AiException;
 
+    /** Writes a hint for a typed question. May use the network. */
+    default String hint(HintRequest request) throws AiException {
+        throw new AiException("This tutor cannot give hints.");
+    }
+
     /** True when this tutor can be used at all, for example when an API key is set. */
     boolean isAvailable();
 }

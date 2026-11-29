@@ -24,6 +24,13 @@ public class GeminiTutor implements AiTutor {
     }
 
     @Override
+    public String hint(HintRequest request) throws AiException {
+        Objects.requireNonNull(request, "Request must not be null.");
+        String raw = client.generate(PromptBuilder.hintSystemInstruction(), PromptBuilder.hintUserMessage(request));
+        return AiResponseParser.parseHint(raw, request.acceptedAnswers());
+    }
+
+    @Override
     public boolean isAvailable() {
         return client.getConfig().hasApiKey();
     }

@@ -32,6 +32,9 @@ import javax.swing.JPanel;
 import javax.swing.JOptionPane;
 
 import ai.TutorService;
+import ai.LearningService;
+import learning.LearningView;
+import learning.StudyTopics;
 import data.FileManager;
 import data.GameProgress;
 import data.VocabularyEntry;
@@ -45,7 +48,7 @@ import story.StoryView;
 public class GamePanel extends JPanel {
     private static final long serialVersionUID = 1L;
 
-    private enum Screen { INTRO, TITLE, GAME, DICTIONARY, SETTINGS, SAVES }
+    private enum Screen { INTRO, TITLE, GAME, DICTIONARY, SETTINGS, SAVES, LEARNING }
     private Screen screen = Screen.INTRO;
     private Screen returnScreen = Screen.GAME;
     private static final int INTRO_FADE_IN_FRAMES = 45;
@@ -79,6 +82,8 @@ public class GamePanel extends JPanel {
     private final FileManager files;
     private StoryManager story;
     private StoryView storyView;
+    private LearningView learningView;
+    private boolean learningReturnTalking;
     private int dictionaryPage;
     private String selectedWord = "";
     private static final int WORDS_PER_PAGE = 5;
@@ -169,6 +174,10 @@ public class GamePanel extends JPanel {
             storyView.setTutor(tutor);
             storyView.setVisible(false);
             add(storyView);
+            learningView = new LearningView(story.script(), progress, LearningService.fromEnvironment(tutor),
+                    this::handleLearningAction);
+            learningView.setVisible(false);
+            add(learningView);
             java.util.LinkedHashMap<String, VocabularyEntry> entries = new java.util.LinkedHashMap<>();
             for (StoryScript.Word word : story.script().words()) {
                 entries.putIfAbsent(word.text(), new VocabularyEntry(word.text(), word.meaning(), word.dialect(), word.review()));
@@ -209,6 +218,7 @@ public class GamePanel extends JPanel {
         });
         addKeyListener(new KeyAdapter() {
             @Override public void keyPressed(KeyEvent e) {
+                if (screen == Screen.LEARNING) return;
                 int code = e.getKeyCode();
                 if (screen == Screen.INTRO) {
                     if (code == KeyEvent.VK_ENTER || code == KeyEvent.VK_SPACE || code == KeyEvent.VK_ESCAPE) {
@@ -392,10 +402,16 @@ public class GamePanel extends JPanel {
 
     @Override public void doLayout() {
         if (storyView != null) storyView.setBounds(uiOffsetX(), uiOffsetY(), uiDrawWidth(), uiDrawHeight());
+        if (learningView != null) learningView.setBounds(uiOffsetX(), uiOffsetY(), uiDrawWidth(), uiDrawHeight());
     }
 
     private void refreshStoryVisibility() {
         if (storyView == null) return;
+        learningView.setVisible(screen == Screen.LEARNING);
+        if (screen == Screen.LEARNING) {
+            storyView.setVisible(false);
+            return;
+        }
         storyView.setLocationName(switch (currentMap) {
             case EventHandler.MAP_COURTYARD -> "Courtyard";
             case EventHandler.MAP_HALLWAY   -> "Hallway";
@@ -669,10 +685,10 @@ public class GamePanel extends JPanel {
                 if (nextMap != -1) {
                     showNotice("Head to " + mapDisplayName(nextMap) + " and press E on an NPC to continue.");
                 }
+                maybeOfferAdvancedLearning(story.consumeLeftScene());
             }
             case "Menu" -> { talking = false; screen = Screen.TITLE; clearMovement(); pauseGameplayMusic(); startMenuMusic(); }
             case "Journal" -> openStoryJournal();
-            case "Hint" -> JOptionPane.showMessageDialog(this, story.hint(), "Language hint", JOptionPane.INFORMATION_MESSAGE);
             default -> { }
         }
         refreshStoryVisibility(); repaint();
@@ -685,12 +701,57 @@ public class GamePanel extends JPanel {
                 + "\n" + (partner.isEmpty() ? "Meet your clubmates and choose a partner in Chapter 2."
                 : "Project partner: " + partner + "\nOptional: Learn the language with " + partner)
                 + "\nLearned vocabulary: " + progress.getLearnedWords().size()
-                + "\n\nStudy Breaks use the questions written in your group's story.";
+                + "\n\nStudy Breaks use the questions written in your group's story."
+                + "\nAdvanced Learning: practice finished breaks with the AI Tutor.";
         int selected = JOptionPane.showOptionDialog(this, message, "Story journal", JOptionPane.DEFAULT_OPTION,
-                JOptionPane.PLAIN_MESSAGE, null, new String[]{"Study Break", "Learn with partner", "Close"}, "Close");
+                JOptionPane.PLAIN_MESSAGE, null, new String[]{"Study Break", "Learn with partner", "Advanced Learning", "Close"}, "Close");
         if (selected == 0 || selected == 1) {
             try { story.startPractice(selected == 1); screen = Screen.GAME; talking = true; }
             catch (IllegalStateException error) { showNotice(error.getMessage()); }
+        } else if (selected == 2) {
+            List<String> unlocked = StudyTopics.STUDY_BREAK_SCENES.stream()
+                    .filter(scene -> StudyTopics.wasOffered(progress, scene)).toList();
+            if (unlocked.isEmpty()) { showNotice("Finish a library study break first."); return; }
+            List<String> labels = unlocked.stream().map(scene -> story.script().scene(scene).title()
+                    + StudyTopics.bestScoreLabel(progress, scene)).toList();
+            Object pick = JOptionPane.showInputDialog(this, "Choose a lesson to practice:", "Advanced Learning",
+                    JOptionPane.PLAIN_MESSAGE, null, labels.toArray(), labels.get(0));
+            if (pick != null) openLearning(unlocked.get(labels.indexOf(pick)));
+        }
+    }
+
+    private void maybeOfferAdvancedLearning(String sceneId) {
+        if (!StudyTopics.offerOnce(progress, sceneId)) return;
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            String title = story.script().scene(sceneId).title();
+            int choice = JOptionPane.showOptionDialog(this, "You finished the study break “" + title
+                    + "”.\nWant more advanced learning with the AI Tutor?\n"
+                    + "(A short practice chat, then a 5-question quiz. It does not affect your story.)",
+                    "Advanced Learning", JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                    null, new String[]{"Start", "Not now"}, "Start");
+            if (choice == 0) openLearning(sceneId);
+        });
+    }
+
+    private void openLearning(String sceneId) {
+        learningReturnTalking = talking;
+        screen = Screen.LEARNING;
+        talking = false;
+        clearMovement();
+        refreshStoryVisibility();
+        learningView.start(sceneId);
+        repaint();
+    }
+
+    private void handleLearningAction(String action) {
+        if (action.startsWith("Sfx:")) {
+            playSfx(action.substring(4));
+        } else if (action.equals("LearningExit")) {
+            screen = Screen.GAME;
+            talking = learningReturnTalking;
+            clearMovement();
+            refreshStoryVisibility();
+            repaint();
         }
     }
 
@@ -1249,6 +1310,7 @@ public class GamePanel extends JPanel {
     }
 
     private void handleClick(int x, int y) {
+        if (screen == Screen.LEARNING) return;
         x = toUiX(x);
         y = toUiY(y);
         int width = 960;
@@ -1281,7 +1343,7 @@ public class GamePanel extends JPanel {
             handleSaveClick(x, y, width, height);
         }
 
-        requestFocusInWindow();
+        if (screen != Screen.LEARNING) requestFocusInWindow();
         refreshStoryVisibility();
         repaint();
     }
