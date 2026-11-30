@@ -7,7 +7,8 @@ import java.util.Objects;
 public record TutorChatRequest(LessonTopic topic, List<ChatMessage> history, String playerMessage) {
     public TutorChatRequest {
         Objects.requireNonNull(topic, "Missing lesson.");
-        history = List.copyOf(history.subList(Math.max(0, history.size() - 10), history.size()));
-        playerMessage = TutorText.playerInput(playerMessage);
+        // Keep the model context bounded across long conversations.
+        history = List.copyOf(history.subList(Math.max(0, history.size() - 17), history.size()));
+        playerMessage = TutorText.bounded(playerMessage == null ? "" : playerMessage.strip(), ChatMessage.MAX_PLAYER_LENGTH);
     }
 }

@@ -221,7 +221,7 @@ public final class GeminiSmokeTest {
             check("Gemini JSON keeps only correctly paired items", quiz.size() == 2
                     && quiz.get(0).correctAnswerText().equals("I don't know") && quiz.get(1).word().equals("Unsa?"));
             check("clean tutor chat reply", GeminiTutorChat.cleanTutorText("**AI Tutor:**  Hello!\nTry this.")
-                    .equals("Hello! Try this."));
+                    .equals("Hello!\nTry this."));
         } catch (AiException e) {
             check("valid learning reply: " + e.getMessage(), false);
         }
@@ -241,7 +241,7 @@ public final class GeminiSmokeTest {
         try {
             var chat = new GeminiTutorChat(new GeminiClient(AiConfig.fromEnvironment(java.time.Duration.ofSeconds(12))));
             String message = chat.reply(new TutorChatRequest(topic, List.of(), ""));
-            check("live tutor greeting: " + message, !message.isBlank() && message.length() <= 400);
+            check("live tutor greeting: " + message, !message.isBlank() && message.length() <= ChatMessage.MAX_REPLY_LENGTH);
             var quiz = new GeminiQuizGenerator(new GeminiClient(AiConfig.fromEnvironment(java.time.Duration.ofSeconds(20))));
             List<QuizQuestion> questions = quiz.generate(topic, 5);
             check("live quiz: " + questions.size() + " grounded questions", !questions.isEmpty());
