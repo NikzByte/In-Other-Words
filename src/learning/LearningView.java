@@ -56,6 +56,7 @@ public final class LearningView extends JPanel {
     private LearningSession session;
     private SwingWorker<?, ?> pending;
     private int generation;
+    private int chatScrollLines;
 
     public LearningView(StoryScript script, GameProgress progress, LearningService service, Consumer<String> action) {
         this.script = Objects.requireNonNull(script);
@@ -85,6 +86,11 @@ public final class LearningView extends JPanel {
                 }
             }
         });
+        addMouseWheelListener(e -> {
+            if (session == null || session.phase() != LearningSession.Phase.TUTOR) return;
+            chatScrollLines = Math.max(0, chatScrollLines - e.getWheelRotation() * 3);
+            repaint();
+        });
         bind("ESCAPE", WHEN_IN_FOCUSED_WINDOW, this::requestExit);
         bind("ENTER", WHEN_FOCUSED, () -> {
             if (session.phase() == LearningSession.Phase.FEEDBACK) next();
@@ -96,7 +102,7 @@ public final class LearningView extends JPanel {
         }
     }
 
-    private static final class InputLimit extends DocumentFilter {
+    private final class InputLimit extends DocumentFilter {
         @Override public void insertString(FilterBypass fb, int offset, String text, AttributeSet attrs)
                 throws BadLocationException {
             replace(fb, offset, 0, text, attrs);
@@ -104,8 +110,10 @@ public final class LearningView extends JPanel {
         @Override public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs)
                 throws BadLocationException {
             String value = text == null ? "" : text;
-            int room = LearningSession.MAX_MESSAGE_LENGTH - fb.getDocument().getLength() + length;
-            int end = Math.min(room, value.length());
+            int limit = session != null && session.phase() == LearningSession.Phase.TUTOR
+                    ? ChatMessage.MAX_PLAYER_LENGTH : LearningSession.MAX_MESSAGE_LENGTH;
+            int room = limit - fb.getDocument().getLength() + length;
+            int end = Math.max(0, Math.min(room, value.length()));
             if (end > 0 && end < value.length() && Character.isHighSurrogate(value.charAt(end - 1))) end--;
             fb.replace(offset, length, value.substring(0, end), attrs);
         }
@@ -122,9 +130,12 @@ public final class LearningView extends JPanel {
 
     public void start(String sceneId) {
         cancelPending();
+        chatScrollLines = 0;
         session = new LearningSession(StudyTopics.topicFor(script, sceneId));
         input.setText("");
-        askTutor(session.requestFor(""));
+        session.addTutorMessage(service.isAiReady() ? "Hi there! I'm glad you stopped by. How's your day going?"
+                : service.tutorReply(session.requestFor("")));
+        refreshControls();
     }
 
     public boolean isBusy() { return pending != null; }
@@ -164,7 +175,10 @@ public final class LearningView extends JPanel {
     }
 
     private void askTutor(TutorChatRequest request) {
-        run(() -> service.tutorReply(request), session::addTutorMessage);
+        run(() -> service.tutorReply(request), reply -> {
+            chatScrollLines = 0;
+            session.addTutorMessage(reply);
+        });
     }
 
     private void send() {
@@ -337,7 +351,7 @@ public final class LearningView extends JPanel {
         // Lay out upward so the latest response remains visible after each turn.
         Graphics2D transcript = (Graphics2D) g.create();
         transcript.clipRect(350, 108, 577, 296);
-        int y = 400;
+        int y = 400 + 21 * chatScrollLines;
         List<ChatMessage> messages = session.chat();
         for (int i = messages.size() - 1; i >= 0 && y >= 108; i--) {
             ChatMessage m = messages.get(i);
@@ -360,6 +374,10 @@ public final class LearningView extends JPanel {
                 baseline += 21;
             }
             y = top - 29;
+        }
+        if (y > 108 && chatScrollLines > 0) {
+            chatScrollLines = Math.max(0, chatScrollLines - (y - 108 + 20) / 21);
+            repaint();
         }
         transcript.dispose();
         g.setFont(BODY.deriveFont(Font.ITALIC, 14f));

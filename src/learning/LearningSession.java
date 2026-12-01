@@ -15,7 +15,6 @@ import story.StoryManager;
 /** The tutor, quiz and review for one visit. This state never changes the storyline. */
 public final class LearningSession {
     public enum Phase { TUTOR, LOADING_QUIZ, QUESTION, FEEDBACK, RESULTS }
-    public static final int MAX_PLAYER_MESSAGES = 8;
     public static final int MAX_MESSAGE_LENGTH = AnswerCheckRequest.MAX_REPLY_LENGTH;
     private final LessonTopic topic;
     private final List<LessonWord> quizWords;
@@ -23,7 +22,7 @@ public final class LearningSession {
     private final List<Boolean> results = new ArrayList<>();
     private List<QuizQuestion> quiz = List.of();
     private Phase phase = Phase.TUTOR;
-    private int playerMessages, attempt, index, score;
+    private int attempt, index, score;
     private String lastExplanation = "";
     private boolean quizUsedAi;
 
@@ -34,7 +33,7 @@ public final class LearningSession {
     public LessonTopic topic() { return topic; }
     public Phase phase() { return phase; }
     public List<ChatMessage> chat() { return List.copyOf(chat); }
-    public boolean canSendMessage() { return phase == Phase.TUTOR && playerMessages < MAX_PLAYER_MESSAGES; }
+    public boolean canSendMessage() { return phase == Phase.TUTOR; }
     public int score() { return score; }
     public int questionNumber() { return index + 1; }
     public int quizSize() { return quiz.size(); }
@@ -62,7 +61,6 @@ public final class LearningSession {
     public void addPlayerMessage(String text) {
         if (!canSendMessage()) throw new IllegalStateException("The tutor conversation is closed.");
         chat.add(new ChatMessage(ChatMessage.Role.PLAYER, text));
-        playerMessages++;
     }
 
     public long startQuizLoading() {

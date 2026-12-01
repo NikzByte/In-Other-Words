@@ -20,7 +20,10 @@ final class TutorText {
 
     static String playerInput(String text) {
         String clean = text == null ? "" : text.strip();
-        int end = AnswerCheckRequest.MAX_REPLY_LENGTH;
+        return bounded(clean, AnswerCheckRequest.MAX_REPLY_LENGTH);
+    }
+
+    static String bounded(String clean, int end) {
         if (clean.length() <= end) return clean;
         if (Character.isHighSurrogate(clean.charAt(end - 1))) end--;
         return clean.substring(0, end);

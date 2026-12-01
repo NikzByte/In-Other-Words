@@ -95,24 +95,25 @@ public final class LearningSmokeTest {
         OfflineTutorChat tutor = new OfflineTutorChat();
         LearningSession s = new LearningSession(topic);
         String hello = tutor.reply(s.requestFor(""));
-        check("greeting teaches first word", hello.contains(topic.words().get(0).text()));
+        check("offline chat explains availability", hello.contains("unavailable") && !hello.contains(topic.words().get(0).text()));
         s.addTutorMessage(hello);
-        for (LessonWord word : topic.words()) {
-            TutorChatRequest request = s.requestFor(word.text());
-            s.addPlayerMessage(word.text());
+        for (int i = 0; i < 12; i++) {
+            String message = i % 2 == 0 ? "Practice words" : "Can we talk about music?";
+            var request = s.requestFor(message);
+            s.addPlayerMessage(message);
             String response = tutor.reply(request);
-            check("card recognizes current word", response.startsWith("Nice, you used"));
+            if (i % 2 == 0) {
+                int word = (i / 2) % topic.words().size();
+                check("saved practice advances only on request", response.startsWith("Saved word " + (word + 1) + "."));
+            } else {
+                check("topic change leaves offline practice without repeating the greeting", response.contains("unavailable") && !response.equals(hello));
+            }
             s.addTutorMessage(response);
         }
-        check("last card offers quiz", s.chat().get(s.chat().size() - 1).text().contains("ready for the quiz"));
-        for (int i = topic.words().size(); i < 8; i++) {
-            s.addPlayerMessage("practice");
-            s.addTutorMessage("Ready for the quiz?");
-        }
-        check("chat stops at eight and bounds history", !s.canSendMessage() && s.requestFor("more").history().size() == 10);
-        TutorChatRequest longInput = new TutorChatRequest(topic, List.of(), "a".repeat(199) + "😀");
-        check("input bounded at a complete character", longInput.playerMessage().length() == 199);
-        check("long tutor messages bounded", new ChatMessage(ChatMessage.Role.TUTOR, "word ".repeat(180)).text().length() <= 400);
+        check("chat continues with bounded recent context", s.canSendMessage() && s.requestFor("more").history().size() == 17);
+        TutorChatRequest longInput = new TutorChatRequest(topic, List.of(), "a".repeat(999) + "😀");
+        check("input bounded at a complete character", longInput.playerMessage().length() == 999);
+        check("detailed tutor answers fit", new ChatMessage(ChatMessage.Role.TUTOR, "word ".repeat(180)).text().length() > 800);
     }
 
     private static void serviceChecks(LessonTopic topic) {
