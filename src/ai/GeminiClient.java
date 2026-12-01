@@ -24,13 +24,16 @@ public class GeminiClient {
     private static final int MAX_OUTPUT_TOKENS = 120;
 
     private final AiConfig config;
-    private final HttpClient http;
+    private HttpClient http;
 
     public GeminiClient(AiConfig config) {
         this.config = Objects.requireNonNull(config, "Config must not be null.");
-        this.http = HttpClient.newBuilder()
-                .connectTimeout(config.getTimeout())
-                .build();
+    }
+
+    /** Create the HTTP selector on the calling worker, only for an actual network request. */
+    private synchronized HttpClient http() {
+        if (http == null) http = HttpClient.newBuilder().connectTimeout(config.getTimeout()).build();
+        return http;
     }
 
     public AiConfig getConfig() {
@@ -44,6 +47,10 @@ public class GeminiClient {
 
     /** Sends one system instruction and one user message, and returns the reply text. */
     public String generate(String systemText, String userText) throws AiException {
+        return generate(systemText, userText, MAX_OUTPUT_TOKENS, false);
+    }
+
+    public String generate(String systemText, String userText, int maxOutputTokens, boolean jsonOutput) throws AiException {
         if (!config.hasApiKey()) {
             throw new AiException("No Gemini API key. Set the " + AiConfig.KEY_VARIABLE + " environment variable.");
         }
@@ -53,7 +60,8 @@ public class GeminiClient {
                     .timeout(config.getTimeout())
                     .header("Content-Type", "application/json; charset=UTF-8")
                     .header("x-goog-api-key", config.getApiKey())
-                    .POST(HttpRequest.BodyPublishers.ofString(requestBody(systemText, userText), StandardCharsets.UTF_8))
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody(systemText, userText, maxOutputTokens, jsonOutput),
+                            StandardCharsets.UTF_8))
                     .build();
         } catch (IllegalArgumentException error) {
             // For example a key with a hidden line break from copy-paste. The key itself is never shown.
@@ -63,10 +71,10 @@ public class GeminiClient {
 
         HttpResponse<String> response;
         try {
-            response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            response = http().send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         } catch (HttpTimeoutException error) {
             throw new AiException("Gemini did not answer within " + describe(config.getTimeout()) + ".", error);
-        } catch (IOException error) {
+        } catch (IOException | java.io.UncheckedIOException error) {
             throw new AiException("Could not reach Gemini. Check your internet connection.", error);
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
@@ -86,10 +94,15 @@ public class GeminiClient {
 
     /** Builds the generateContent JSON body. */
     static String requestBody(String systemText, String userText) {
+        return requestBody(systemText, userText, MAX_OUTPUT_TOKENS, false);
+    }
+
+    static String requestBody(String systemText, String userText, int maxOutputTokens, boolean jsonOutput) {
         return "{"
                 + "\"systemInstruction\":{\"parts\":[{\"text\":" + MiniJson.quote(systemText) + "}]},"
                 + "\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":" + MiniJson.quote(userText) + "}]}],"
-                + "\"generationConfig\":{\"temperature\":0,\"maxOutputTokens\":" + MAX_OUTPUT_TOKENS + "}"
+                + "\"generationConfig\":{\"temperature\":0,\"maxOutputTokens\":" + Math.max(1, Math.min(2048, maxOutputTokens))
+                + (jsonOutput ? ",\"responseMimeType\":\"application/json\"" : "") + "}"
                 + "}";
     }
 

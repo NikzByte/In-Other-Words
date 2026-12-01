@@ -1,6 +1,5 @@
 package ai;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -17,33 +16,9 @@ public record AnswerCheckRequest(String question, String playerReply,
     public static final int MAX_REPLY_LENGTH = 200;
 
     public AnswerCheckRequest {
-        if (question == null || question.isBlank()) {
-            throw new IllegalArgumentException("Question must not be blank.");
-        }
-        if (playerReply == null || playerReply.isBlank()) {
-            throw new IllegalArgumentException("Player reply must not be blank.");
-        }
-        if (acceptedAnswers == null || acceptedAnswers.isEmpty()) {
-            throw new IllegalArgumentException("At least one accepted answer is required.");
-        }
-        List<String> cleanAnswers = new ArrayList<>();
-        for (String answer : acceptedAnswers) {
-            if (answer == null || answer.isBlank()) {
-                throw new IllegalArgumentException("Accepted answers must not be null or blank.");
-            }
-            cleanAnswers.add(answer.strip());
-        }
-        question = question.strip();
-        playerReply = playerReply.strip();
-        if (playerReply.length() > MAX_REPLY_LENGTH) {
-            int cut = MAX_REPLY_LENGTH;
-            // Do not split an emoji (a surrogate pair) in half.
-            if (Character.isHighSurrogate(playerReply.charAt(cut - 1))) {
-                cut--;
-            }
-            playerReply = playerReply.substring(0, cut);
-        }
-        acceptedAnswers = List.copyOf(cleanAnswers);
-        language = language == null || language.isBlank() ? "the regional language" : language.strip();
+        question = TutorText.required(question, "Question must not be blank.");
+        playerReply = TutorText.playerInput(TutorText.required(playerReply, "Player reply must not be blank."));
+        acceptedAnswers = TutorText.answers(acceptedAnswers);
+        language = TutorText.language(language);
     }
 }

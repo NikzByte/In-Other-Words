@@ -32,6 +32,7 @@ public final class GeminiSmokeTest {
             System.out.println("Skipped: set " + AiConfig.KEY_VARIABLE + " and open a new terminal to run live calls.");
         } else {
             liveChecks(new GeminiTutor(new GeminiClient(config)));
+            liveLearningChecks();
         }
         if (failed > 0) {
             System.exit(1);
@@ -68,6 +69,8 @@ public final class GeminiSmokeTest {
 
         parserChecks();
         regressionChecks();
+        hintChecks();
+        quizChecks();
     }
 
     /** Checks for the 7 bugs found in edge-case testing, so they cannot come back unnoticed. */
@@ -173,6 +176,80 @@ public final class GeminiSmokeTest {
         }
     }
 
+    private static void hintChecks() {
+        List<String> answers = List.of("Kaon ta!", "Kaon na ta");
+        HintRequest request = new HintRequest("Q", null, answers, null, null);
+        check("empty hint draft and default language", request.playerAttempt().isEmpty()
+                && request.language().equals("the regional language") && request.authoredHint().isEmpty());
+        check("offline tutor falls back", new TutorService(new OfflineTutor()).tryHint(request).isEmpty());
+        try {
+            check("hint with prefix", AiResponseParser.parseHint("HINT: Check the we-ending.", answers)
+                    .equals("Check the we-ending."));
+            check("markdown hint", AiResponseParser.parseHint("**hint:** Think of a question word.", List.of("Unsa?"))
+                    .equals("Think of a question word."));
+            check("plain hint", AiResponseParser.parseHint("Check the ending.", answers).equals("Check the ending."));
+        } catch (AiException e) {
+            check("parse valid hints: " + e.getMessage(), false);
+        }
+        for (String bad : List.of("HINT: Type Kaon ta!", "HINT: Spell it K-A-O-N T-A.", "", "line one\nline two")) {
+            try {
+                AiResponseParser.parseHint(bad, answers);
+                check("reject invalid hint", false);
+            } catch (AiException e) {
+                check("reject invalid hint", true);
+            }
+        }
+    }
+
+    private static LessonTopic sampleLesson() {
+        return new LessonTopic("J2-03", "Study Break: Interjections and Particles", "Cebuano", List.of(
+                new LessonWord("Hala!", "exclamation of alarm", "Cebuano"),
+                new LessonWord("Ambot", "I don't know", "Cebuano"),
+                new LessonWord("Unsa?", "what?", "Cebuano"),
+                new LessonWord("Unsaon ko ni?", "what do I do about this?", "Cebuano"),
+                new LessonWord("Lagot ka!", "you're in trouble!", "Cebuano")), List.of());
+    }
+
+    private static void quizChecks() {
+        String options = "\"options\":[\"I don't know\",\"exclamation of alarm\",\"what?\"],\"correctIndex\":0";
+        String item = "{\"type\":\"MULTIPLE_CHOICE\",\"word\":\"Ambot\"," + options + "}";
+        String typed = "{\"type\":\"TYPED\",\"word\":\"Unsa?\",\"acceptedAnswers\":[\"Unsa?\"]}";
+        try {
+            List<QuizQuestion> quiz = GeminiQuizGenerator.parse("{\"questions\":[" + item + ","
+                    + item.replace("\"Ambot\"", "\"Hala!\"") + "," + typed + ","
+                    + typed.replace("[\"Unsa?\"]", "[\"Ambot\"]") + "]}", sampleLesson());
+            check("Gemini JSON keeps only correctly paired items", quiz.size() == 2
+                    && quiz.get(0).correctAnswerText().equals("I don't know") && quiz.get(1).word().equals("Unsa?"));
+            check("clean tutor chat reply", GeminiTutorChat.cleanTutorText("**AI Tutor:**  Hello!\nTry this.")
+                    .equals("Hello!\nTry this."));
+        } catch (AiException e) {
+            check("valid learning reply: " + e.getMessage(), false);
+        }
+        Object config = MiniJson.get(MiniJson.parse(GeminiClient.requestBody("s", "u", 9000, true)), "generationConfig");
+        check("bounded quiz tokens and JSON output", Double.valueOf(2048).equals(MiniJson.get(config, "maxOutputTokens"))
+                && "application/json".equals(MiniJson.get(config, "responseMimeType")));
+        for (String bad : List.of("", "{\"questions\":[]}", "{\"questions\":[" + item.replace("what?", "invented") + "]}")) {
+            try {
+                GeminiQuizGenerator.parse(bad, sampleLesson());
+                check("reject invalid quiz", false);
+            } catch (AiException expected) { check("reject invalid quiz", true); }
+        }
+    }
+
+    private static void liveLearningChecks() {
+        LessonTopic topic = sampleLesson();
+        try {
+            var chat = new GeminiTutorChat(new GeminiClient(AiConfig.fromEnvironment(java.time.Duration.ofSeconds(12))));
+            String message = chat.reply(new TutorChatRequest(topic, List.of(), ""));
+            check("live tutor greeting: " + message, !message.isBlank() && message.length() <= ChatMessage.MAX_REPLY_LENGTH);
+            var quiz = new GeminiQuizGenerator(new GeminiClient(AiConfig.fromEnvironment(java.time.Duration.ofSeconds(20))));
+            List<QuizQuestion> questions = quiz.generate(topic, 5);
+            check("live quiz: " + questions.size() + " grounded questions", !questions.isEmpty());
+        } catch (AiException e) {
+            check("live learning: " + e.getMessage(), false);
+        }
+    }
+
     private static void expectVerdict(String raw, List<String> accepted, AiVerdict.Result result, String feedback) {
         try {
             AiVerdict verdict = AiResponseParser.parse(raw, accepted);
@@ -184,6 +261,14 @@ public final class GeminiSmokeTest {
     }
 
     private static void liveChecks(GeminiTutor tutor) {
+        HintRequest hint = new HintRequest("Write \"What?\" in Cebuano.", "Ano",
+                List.of("Unsa?", "Unsa", "Unsa man"), "Cebuano", "");
+        try {
+            String text = tutor.hint(hint);
+            check("live hint: " + text, !text.isBlank() && !AiResponseParser.revealsAnswer(text, hint.acceptedAnswers()));
+        } catch (AiException error) {
+            check("live hint: " + error.getMessage(), false);
+        }
         List<AnswerCheckRequest> samples = List.of(
                 // Near-miss: not in the accepted list, but close in meaning.
                 new AnswerCheckRequest("Invite Jessa to lunch, including her. Type the Cebuano.",

@@ -75,7 +75,19 @@ public class TutorService {
         }
     }
 
-    private Optional<AiVerdict> fallBack(String problem) {
+    /** Returns an AI hint, or empty when the view should use the authored one. */
+    public Optional<String> tryHint(HintRequest request) {
+        if (request == null || !isReady()) return Optional.empty();
+        try {
+            String hint = tutor.hint(request);
+            lastProblem = "";
+            return Optional.ofNullable(hint);
+        } catch (AiException | RuntimeException error) {
+            return fallBack(error.getMessage());
+        }
+    }
+
+    private <T> Optional<T> fallBack(String problem) {
         lastProblem = problem == null ? "Unknown AI problem." : problem;
         System.err.println("AI tutor unavailable, using normal checking: " + lastProblem);
         return Optional.empty();
