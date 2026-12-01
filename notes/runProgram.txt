@@ -1,14 +1,14 @@
-to run program:
+to run the packaged JAR (recommended):
+java -jar InOtherWords.jar
+
+to build from source and run:
 javac -encoding UTF-8 -d out (Get-ChildItem -Recurse -Filter *.java -Path src).FullName
 Copy-Item -Recurse -Force src\assets out\
 Copy-Item -Recurse -Force src\resources out\
 java -cp out main.Main
 
-if you already have out folder in your directory:
-javac -encoding UTF-8 -d out (Get-ChildItem -Recurse -Filter *.java -Path src).FullName
-Copy-Item -Recurse -Force src\assets out\
-Copy-Item -Recurse -Force src\resources out\
-java -cp out main.Main
+to rebuild InOtherWords.jar:
+jar cfe InOtherWords.jar main.Main -C out .
 
 Run these commands from OOP Project01 (the outer project folder), using JDK 17 or later.
 Enter/Space: continue dialogue. 1-3: choose. Type and Enter: submit an answer.
