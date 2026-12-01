@@ -29,7 +29,7 @@ import javax.sound.sampled.FloatControl;
 import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.UnsupportedAudioFileException;
 import javax.swing.JPanel;
-import javax.swing.JOptionPane;
+import ui.ThemedDialog;
 
 import ai.TutorService;
 import ai.LearningService;
@@ -431,9 +431,8 @@ public class GamePanel extends JPanel {
 
     private void startNewStory() {
         if (story == null) { showNotice("The storyline is unavailable."); return; }
-        if (story.started() && !story.completed() && JOptionPane.showConfirmDialog(this,
-                "Start a new story? Unsaved progress will be replaced.", "New Game",
-                JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+        if (story.started() && !story.completed() && !ThemedDialog.showConfirmDialog(this,
+                "Start a new story? Unsaved progress will be replaced.", "New Game")) return;
         stopMenuMusic();
         playSfx("enter_exit_game");
         startGameplayMusic(true);
@@ -703,8 +702,8 @@ public class GamePanel extends JPanel {
                 + "\nLearned vocabulary: " + progress.getLearnedWords().size()
                 + "\n\nStudy Breaks use the questions written in your group's story."
                 + "\nAdvanced Learning: practice finished breaks with the AI Tutor.";
-        int selected = JOptionPane.showOptionDialog(this, message, "Story journal", JOptionPane.DEFAULT_OPTION,
-                JOptionPane.PLAIN_MESSAGE, null, new String[]{"Study Break", "Learn with partner", "Advanced Learning", "Close"}, "Close");
+        int selected = ThemedDialog.showOptionDialog(this, message, "Story journal",
+                new String[]{"Study Break", "Learn with partner", "Advanced Learning", "Close"}, "Close");
         if (selected == 0 || selected == 1) {
             try { story.startPractice(selected == 1); screen = Screen.GAME; talking = true; }
             catch (IllegalStateException error) { showNotice(error.getMessage()); }
@@ -714,8 +713,8 @@ public class GamePanel extends JPanel {
             if (unlocked.isEmpty()) { showNotice("Finish a library study break first."); return; }
             List<String> labels = unlocked.stream().map(scene -> story.script().scene(scene).title()
                     + StudyTopics.bestScoreLabel(progress, scene)).toList();
-            Object pick = JOptionPane.showInputDialog(this, "Choose a lesson to practice:", "Advanced Learning",
-                    JOptionPane.PLAIN_MESSAGE, null, labels.toArray(), labels.get(0));
+            String pick = ThemedDialog.showInputDialog(this, "Choose a lesson to practice:", "Advanced Learning",
+                    labels.toArray(new String[0]), labels.get(0));
             if (pick != null) openLearning(unlocked.get(labels.indexOf(pick)));
         }
     }
@@ -724,11 +723,10 @@ public class GamePanel extends JPanel {
         if (!StudyTopics.offerOnce(progress, sceneId)) return;
         javax.swing.SwingUtilities.invokeLater(() -> {
             String title = story.script().scene(sceneId).title();
-            int choice = JOptionPane.showOptionDialog(this, "You finished the study break “" + title
+            int choice = ThemedDialog.showOptionDialog(this, "You finished the study break “" + title
                     + "”.\nWant more advanced learning with the AI Tutor?\n"
                     + "(A short practice chat, then a 5-question quiz. It does not affect your story.)",
-                    "Advanced Learning", JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
-                    null, new String[]{"Start", "Not now"}, "Start");
+                    "Advanced Learning", new String[]{"Start", "Not now"}, "Start");
             if (choice == 0) openLearning(sceneId);
         });
     }
@@ -1372,8 +1370,8 @@ public class GamePanel extends JPanel {
         } else if (uiY >= 414 && uiY < 456) {
             showAbout = true;
         } else if (uiY >= 464 && uiY < 506) {
-            if (JOptionPane.showConfirmDialog(this, "Exit the game? Save first to keep your progress.",
-                    "Exit", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+            if (ThemedDialog.showConfirmDialog(this, "Exit the game? Save first to keep your progress.",
+                    "Exit")) {
                 if (gameTimer != null) gameTimer.stop();
                 java.awt.Window window = javax.swing.SwingUtilities.getWindowAncestor(this);
                 if (window != null) window.dispose();
@@ -1412,7 +1410,7 @@ public class GamePanel extends JPanel {
             default -> screen;
         };
         if (item == 3) {
-            JOptionPane.showMessageDialog(this, "Story: Enter/Space continues, 1-3 chooses an answer.\nType replies and press Enter to send.\nEsc opens the map; E resumes the story.\nCtrl+S saves; Ctrl+L loads. Words opens your vocabulary log.", "Controls", JOptionPane.INFORMATION_MESSAGE);
+            ThemedDialog.showMessageDialog(this, "Story: Enter/Space continues, 1-3 chooses an answer.\nType replies and press Enter to send.\nEsc opens the map; E resumes the story.\nCtrl+S saves; Ctrl+L loads. Words opens your vocabulary log.", "Controls");
         } else {
             openScreen(destination);
         }
@@ -1476,9 +1474,7 @@ public class GamePanel extends JPanel {
         form.add(wField);
         form.add(new javax.swing.JLabel("Height (360 - 2160):"));
         form.add(hField);
-        int choice = JOptionPane.showConfirmDialog(this, form, "Custom Window Size",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-        if (choice != JOptionPane.OK_OPTION) return;
+        if (!ThemedDialog.showFormDialog(this, "Custom Window Size", form)) return;
         try {
             int w = Integer.parseInt(wField.getText().trim());
             int h = Integer.parseInt(hField.getText().trim());
@@ -1609,7 +1605,7 @@ public class GamePanel extends JPanel {
             refreshStoryVisibility();
             showNotice("Save loaded.");
         } catch (IOException | IllegalArgumentException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Could not load story", JOptionPane.INFORMATION_MESSAGE);
+            ThemedDialog.showMessageDialog(this, e.getMessage(), "Could not load story");
         }
     }
 
