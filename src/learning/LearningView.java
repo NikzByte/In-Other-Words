@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
-import javax.swing.JOptionPane;
+import ui.ThemedDialog;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
@@ -246,8 +246,8 @@ public final class LearningView extends JPanel {
 
     private void requestExit() {
         if ((session.phase() == LearningSession.Phase.QUESTION || session.phase() == LearningSession.Phase.FEEDBACK)
-                && JOptionPane.showConfirmDialog(this, "Leave the quiz? Your progress in this quiz will not be saved.",
-                "Advanced Learning", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+                && !ThemedDialog.showConfirmDialog(this, "Leave the quiz? Your progress in this quiz will not be saved.",
+                "Advanced Learning")) return;
         leave();
     }
 
