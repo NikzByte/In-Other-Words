@@ -124,7 +124,7 @@ public class OfflineTutor implements AiTutor {
 The UML class diagram is shown below. The [editable two-page draw.io source](diagrams/finaldiagram.drawio) is also included in the repository.
 
 <div align="center">
-  <img src="diagrams/uml-preview.png" alt="UML class diagram preview" width="100%">
+  <img src="diagrams/PPG In other words.drawio.svg" alt="UML class diagram preview" width="100%">
 </div>
 
 ---
