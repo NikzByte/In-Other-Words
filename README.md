@@ -213,13 +213,11 @@ In Other Words/
 - *(Optional)* Set `GEMINI_API_KEY` in your environment variables to enable the online AI tutor. Without it, the game automatically uses `OfflineTutor`.
 
   **To get your Gemini API Key:**
-  1. Visit [Google AI Studio](https://aistudio.google.com/apikey).
-  2. Sign in with your Google account.
-  3. Click **Create API Key**.
-  4. Copy your generated API key.
-  5. Set it as your `GEMINI_API_KEY` environment variable.
-
-  > **Note:** Keep your API key private. 
+  - Visit [Google AI Studio](https://aistudio.google.com/apikey).
+  - Sign in with your Google account.
+  - Click **Create API Key**.
+  - Copy your generated API key.
+  - Set it as your `GEMINI_API_KEY` environment variable.
 
 ### Build and Run (PowerShell / Windows)
 
