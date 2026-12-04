@@ -277,6 +277,16 @@ Thank you for being part of our journey and making this learning experience mean
 
 ---
 
+## ✦ Credits
+
+A special thanks to the original creators of the music and audio resources used in **In Other Words**.
+
+- **Music / Audio Source:** [YouTube](https://youtu.be/51-Ps5cUWgU?si=UxOxdzMYE0EF3LiK)
+
+We gratefully acknowledge the creators for sharing their work and helping bring our game to life. ♡
+
+---
+
 ## With love, thank you ♡
 
 Thank you for checking out **In Other Words**! Whether you came for the campus story, the Java 2D architecture, or to pick up a few new words in Bisaya, Ilokano, or Bicolano, we hope you enjoy playing it as much as we enjoyed building it.
