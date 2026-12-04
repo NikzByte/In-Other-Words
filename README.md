@@ -281,7 +281,8 @@ Thank you for being part of our journey and making this learning experience mean
 
 A special thanks to the original creators of the music and audio resources used in **In Other Words**.
 
-- **Music / Audio Source:** [YouTube](https://youtu.be/51-Ps5cUWgU?si=UxOxdzMYE0EF3LiK)
+- **Music:** [YouTube](https://youtu.be/51-Ps5cUWgU?si=UxOxdzMYE0EF3LiK)
+- - **Sound Effects:** [Kenney – Interface Sounds](https://kenney.nl/assets/interface-sounds)
 
 We gratefully acknowledge the creators for sharing their work and helping bring our game to life. ♡
 
