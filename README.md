@@ -208,19 +208,28 @@ In Other Words/
 
 ### Prerequisites
 
-- **Java Development Kit (JDK) 17 or later**
-- *(Optional)* Set `GEMINI_API_KEY` in your environment variables to enable the online AI tutor. Without it, the game uses `OfflineTutor`.
+- **Java Development Kit (JDK) 17 or later** installed.
+- **PowerShell / Windows Terminal** for executing the commands below.
+- *(Optional)* Set `GEMINI_API_KEY` in your environment variables to enable the online AI tutor. Without it, the game automatically uses `OfflineTutor`.
+
+  **To get your Gemini API Key:**
+  1. Visit [Google AI Studio](https://aistudio.google.com/apikey).
+  2. Sign in with your Google account.
+  3. Click **Create API Key**.
+  4. Copy your generated API key.
+  5. Set it as your `GEMINI_API_KEY` environment variable.
+
+  > **Note:** Keep your API key private. 
 
 ### Build and Run (PowerShell / Windows)
 
 Run these commands from the project root directory (`In Other Words`):
 
-```powershell
-javac -encoding UTF-8 -d out (Get-ChildItem -Recurse -Filter *.java -Path src).FullName
-Copy-Item -Recurse -Force src\assets out\
-Copy-Item -Recurse -Force src\resources out\
-java -cp out main.Main
-```
+1. Open PowerShell or Command Prompt.
+3. Run the following command:
+
+   ```powershell
+   java -jar InOtherWords.jar
 
 ### Controls
 
