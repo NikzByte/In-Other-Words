@@ -261,15 +261,15 @@ Run these commands from the project root directory (`In Other Words`):
 
 | Member | Role | GitHub |
 |---|---|---|
-| **Onikka Mae Buela** | Project Lead, Systems, Algorithm, and Narrative Design | [![GitHub: NikzByte](https://img.shields.io/badge/GitHub-%40NikzByte-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/NikzByte) |
+| **Onikka Mae Buela** | Project Lead, Systems, Algorithm, Overworld Design | [![GitHub: NikzByte](https://img.shields.io/badge/GitHub-%40NikzByte-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/NikzByte) |
 | **Aaron Dave Montealto** | File Handling, Database Management, and AI Integration | [![GitHub: 25-05897-Aaron](https://img.shields.io/badge/GitHub-%4025--05897--Aaron-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/25-05897-Aaron) |
-| **Trisha Loraine Relativo** | UI/UX Design and Visual Direction | [![GitHub: alstroemeriart](https://img.shields.io/badge/GitHub-%40alstroemeriart-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/alstroemeriart) |
+| **Trisha Loraine Relativo** | UI/UX Design, Narrative Design and Visual Direction | [![GitHub: alstroemeriart](https://img.shields.io/badge/GitHub-%40alstroemeriart-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/alstroemeriart) |
 
 ---
 
 ## ✦ Acknowledgment
 
-A special thank you to **Ma’am Fatima Mari Agdon** for her invaluable guidance, patience, and support throughout the development of **In Other Words**. ♡
+A special thank you to **Ma’am Fatima Marie Agdon** for her invaluable guidance, patience, and support throughout the development of **In Other Words**. ♡
 
 We are grateful for the knowledge, encouragement, and constructive feedback you shared with us. Your guidance helped us learn, grow, and bring our ideas to life.
 
